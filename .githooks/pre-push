@@ -1,0 +1,21 @@
+#!/bin/sh
+# Blocks pushes to main and runs all checks before any other push.
+# The very first push of main is allowed, so the repo can be created.
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    case "$remote_sha" in
+      *[!0]*)
+        echo "Blocked: push a feature branch and open a pull request." >&2
+        exit 1
+        ;;
+    esac
+  fi
+done
+
+if [ -f package.json ]; then
+  npm run check || {
+    echo "Blocked: npm run check failed." >&2
+    exit 1
+  }
+fi
